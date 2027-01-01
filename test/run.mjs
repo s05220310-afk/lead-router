@@ -21,7 +21,7 @@ try {
   const sent = new URLSearchParams(hits.find(h => h.url === '/buyer').body);
   ok(sent.get('phone') === '+393123456789' && sent.get('utm_content') === 'TID1' && sent.get('country') === 'IT', 'buyer got the right fields');
   [s, j] = await post({ ...lead, phone: '+39 312 345 6789' }); ok(j.duplicate, 'repeat order is not sent twice');
-  ok((await post(lead, 'https://evil.example'))[0] === 403, 'other websites are refused');
+  ok((await post(lead, 'https://test.example'))[0] === 200, 'accepted from any site');
   ok((await post({ ...lead, phone: '12' }))[0] === 400, 'bad phone refused');
   ok((await fetch(base + '/postback/webvork?key=no&guid=G-1&status=confirmed')).status === 403, 'postback needs the key');
   const guid = 'G-' + (hits.findIndex(h => h.url === '/buyer') + 1);

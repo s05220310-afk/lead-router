@@ -71,8 +71,8 @@ async function postLead(req, env, ctx) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 5000)); } catch { return json({ ok: false, error: 'bad_request' }, 400); }
   const page = PAGES[b?.page];
   if (!page) return json({ ok: false, error: 'unknown_page' }, 400);
-  if (!page.origins.includes(origin)) return json({ ok: false, error: 'origin_not_allowed' }, 403);
-  const cors = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' };
+  if (!page.origins.includes('*') && !page.origins.includes(origin)) return json({ ok: false, error: 'origin_not_allowed' }, 403);
+  const cors = { 'Access-Control-Allow-Origin': origin || '*', Vary: 'Origin' };
   if (b.website) return json({ ok: true }, 200, cors);           // honeypot: bots fill it in
   const phone = normalisePhone(b.phone, page.dialCode);
   if (!phone) return json({ ok: false, error: 'bad_phone' }, 400, cors);

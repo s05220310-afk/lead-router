@@ -6,7 +6,7 @@ export const PAGES = {
     lang: 'it',
     offerId: '117',              // the buyer's offer ID
     dialCode: '39',
-    origins: ['https://cystinorm.com'],   // sites allowed to post leads for this page
+    origins: ['*'],               // '*' = accept from any site; or list addresses to restrict
     // Everflow events per stage. null = send nothing. 0 = the offer's main conversion. A number = that event ID.
     everflow: { lead: null, confirmed: 0 },
   },
