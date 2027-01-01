@@ -3,7 +3,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-25",
   "assets": { "directory": "public" },
-  "d1_databases": [{ "binding": "DB", "database_name": "lead-router", "database_id": "PASTE_DATABASE_ID" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "lead-router", "database_id": "4be88366-afa7-4756-9753-7341fbccb303" }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
