@@ -1,0 +1,13 @@
+{
+  "name": "lead-router",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "public" },
+  "d1_databases": [{ "binding": "DB", "database_name": "lead-router", "database_id": "PASTE_DATABASE_ID" }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "EF_TRACKING_DOMAIN": "",
+    "EF_NID": ""
+  }
+}
