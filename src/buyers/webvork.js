@@ -1,5 +1,7 @@
 // WebVork connector. Every buyer file exports send() and readPostback().
 export async function send(env, lead, page) {
+  // Keep the lead waiting (not rejected) if the token is missing, so it goes out once the secret is added.
+  if (!env.WEBVORK_TOKEN) return { state: 'retry', detail: 'WEBVORK_TOKEN is not set in Cloudflare' };
   const q = new URLSearchParams({
     token: env.WEBVORK_TOKEN, offer_id: page.offerId, name: lead.name, phone: lead.phone,
     country: page.country, lang: page.lang, ip: lead.ip || '',
