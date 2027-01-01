@@ -11,11 +11,14 @@ One lead system for many landing pages: captures click IDs, stores the lead, for
 7. Put the router address in the landing site's `lead-config.js`
 
 ## Postbacks
-In your WebVork profile, set one URL per postback field (Lead Creation, Confirmation, Rejection, Trash):
+In your WebVork profile, paste one link into each postback field. Replace ROUTER and POSTBACK_KEY; leave the parts in {curly brackets} as they are.
 
-    https://ROUTER/postback/webvork?key=POSTBACK_KEY&status=confirmed&guid=GUID_MACRO
-
-Use `status=lead`, `confirmed`, `rejected` or `trash`. Replace GUID_MACRO with WebVork's macro for the lead ID, from the Macros box.
+| Field | Link |
+|---|---|
+| Lead Creation | `https://ROUTER/postback/webvork?key=POSTBACK_KEY&status=lead&guid={lead_guid}&lead_id={utm_term}` |
+| Confirmation | `https://ROUTER/postback/webvork?key=POSTBACK_KEY&status=confirmed&guid={lead_guid}&lead_id={utm_term}` |
+| Rejection | `https://ROUTER/postback/webvork?key=POSTBACK_KEY&status=rejected&guid={lead_guid}&lead_id={utm_term}` |
+| Send to trash | `https://ROUTER/postback/webvork?key=POSTBACK_KEY&status=trash&guid={lead_guid}&lead_id={utm_term}` |
 
 ## Everflow
 Affiliate links should land with `?_ef_transaction_id={transaction_id}` on the page address.
