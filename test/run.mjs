@@ -8,7 +8,7 @@ const fake = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c)
   if (q.url.startsWith('/buyer')) { if (!buyerUp) { r.statusCode = 503; return r.end(); } return r.end(JSON.stringify({ status: 'ok', guid: 'G-' + hits.length })); }
   r.end('success'); }); }).listen(8901);
 const cfg = fs.readFileSync('src/config.js', 'utf8');
-fs.writeFileSync('src/config.js', cfg.replace("offerId: '',", "offerId: '1',"));
+fs.writeFileSync('src/config.js', cfg);
 fs.writeFileSync('.dev.vars', 'WEBVORK_TOKEN=t\nWEBVORK_URL=http://127.0.0.1:8901/buyer\nEF_TRACKING_DOMAIN=http://127.0.0.1:8901\nEF_NID=7\nPOSTBACK_KEY=pk\nADMIN_KEY=ak\n');
 const w = spawn('npx', ['wrangler', 'dev', '--port', '8902', '--test-scheduled', '--persist-to', '/tmp/lr-' + Date.now()], { stdio: 'ignore', detached: true });
 const base = 'http://127.0.0.1:8902', wait = ms => new Promise(r => setTimeout(r, ms));

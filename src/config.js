@@ -4,7 +4,7 @@ export const PAGES = {
     buyer: 'webvork',
     country: 'IT',
     lang: 'it',
-    offerId: '',                 // the buyer's offer ID (required)
+    offerId: '117',              // the buyer's offer ID
     dialCode: '39',
     origins: ['https://cystinorm.com'],   // sites allowed to post leads for this page
     // Everflow events per stage. null = send nothing. 0 = the offer's main conversion. A number = that event ID.

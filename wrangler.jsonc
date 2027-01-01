@@ -7,7 +7,7 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
-    "EF_TRACKING_DOMAIN": "",
+    "EF_TRACKING_DOMAIN": "www.j7lrnxg2sum.com",
     "EF_NID": ""
   }
 }
