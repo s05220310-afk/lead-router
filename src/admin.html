@@ -37,7 +37,7 @@ const views={
       field('Offer ID',s,'offerId'),field('Country (2 letters)',s,'country'),field('Language (2 letters)',s,'lang'),field('Phone dial code',s,'dialCode'),
       field('Allowed site addresses, one per line (* = any)',s,'origins',{list:true}),
       el('h3',{textContent:'Script for this site'}),el('code',{textContent:`<script src="${location.origin}/tracker.js" data-page="${id}"><\/script>`}),
-      el('h3',{textContent:'What fires at each stage'}),hint('Everflow: off, main (the offer\'s conversion) or an event number. Extra links can use {transaction_id} {lead_id} {affid} {sub1} {phone} {stage}.'));
+      el('h3',{textContent:'What fires at each stage'}),hint('Everflow: off, main (the offer\'s conversion) or the Event ID from the offer in Everflow. Extra links can use {transaction_id} {lead_id} {affid} {sub1} {phone} {stage}.'));
     for(const [k,label] of STAGES){const p=s.postbacks[k];
       card.append(field(label+' → Everflow',p,'everflow'),field(label+' → extra postback links, one per line',p,'urls',{list:true}))}
     out.push(card)}
