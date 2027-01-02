@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Lead router</title>
+<style>
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#f6f7f9;color:#1b2430}main{max-width:900px;margin:0 auto;padding:16px 16px 96px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}button{font:inherit;border:1px solid #cfd6df;background:#fff;border-radius:8px;padding:7px 14px;cursor:pointer}
+nav button.on,button.go{background:#1b2430;color:#fff;border-color:#1b2430}.card{background:#fff;border:1px solid #e1e6ec;border-radius:12px;padding:16px;margin-bottom:14px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:16px 0 4px}label{display:block;margin:8px 0;font-weight:600;font-size:13px}
+input,select,textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-weight:400;padding:7px 9px;border:1px solid #cfd6df;border-radius:8px;margin-top:3px;background:#fff}
+textarea{font-family:ui-monospace,monospace;font-size:13px}.hint{color:#5d6b7c;font-size:13px;margin:4px 0}code{display:block;background:#f1f3f6;padding:6px 8px;border-radius:6px;word-break:break-all;font-size:12px;margin:3px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e1e6ec;padding:10px 16px;display:flex;gap:12px;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #e1e6ec;text-align:left;padding:6px;vertical-align:top}td:last-child button,th{white-space:nowrap}.wide{overflow-x:auto}.del{color:#b42335;float:right}
+</style></head><body><main>
+<h1>Lead router</h1><nav></nav><div id="view"></div></main>
+<div class="bar"><button class="go" id="save">Save settings</button><span id="msg" role="status"></span></div>
+<script>
+const $=s=>document.querySelector(s), STAGES=[['lead','New lead'],['confirmed','Confirmed'],['rejected','Rejected'],['trash','Trash']];
+let D, tab='Sites', dirty=false;
+// Text is always set as text, never as HTML, so nothing typed into a lead form can run here.
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null));return e}
+function field(label,obj,key,{options,area,placeholder,list}={}){
+  const i=el(options?'select':area?'textarea':'input');
+  if(options)options.forEach(([v,t])=>i.append(el('option',{value:v,textContent:t})));
+  if(area)i.rows=5;
+  i.value=list?(obj[key]||[]).join('\n'):obj[key]??'';
+  if(placeholder)i.placeholder=placeholder;
+  i.oninput=()=>{obj[key]=list?i.value.split('\n').map(x=>x.trim()).filter(Boolean):i.value.trim();if(area&&!list)obj[key]=i.value;dirty=true};
+  return el('label',{},label,i)}
+const hint=t=>el('p',{className:'hint',textContent:t});
+function remove(group,id,what){return el('button',{className:'del',textContent:'Delete',onclick(){if(confirm(`Delete ${what} "${id}"?`)){delete group[id];dirty=true;draw()}}})}
+function adder(text,group,make){return el('button',{textContent:text,onclick(){const id=(prompt('Short ID (small letters, numbers, dashes):')||'').trim().toLowerCase();if(!/^[a-z0-9-]{1,40}$/.test(id)||Object.hasOwn(group,id))return;group[id]=make();dirty=true;draw()}})}
+
+const views={
+ Sites(){const c=D.config, out=[];
+  for(const [id,s] of Object.entries(c.sites)){
+    const card=el('div',{className:'card'},remove(c.sites,id,'site'),el('h2',{textContent:id}),
+      field('Send leads to',s,'integration',{options:Object.keys(c.integrations).map(k=>[k,k])}),
+      field('Offer ID',s,'offerId'),field('Country (2 letters)',s,'country'),field('Language (2 letters)',s,'lang'),field('Phone dial code',s,'dialCode'),
+      field('Allowed site addresses, one per line (* = any)',s,'origins',{list:true}),
+      el('h3',{textContent:'Script for this site'}),el('code',{textContent:`<script src="${location.origin}/tracker.js" data-page="${id}"><\/script>`}),
+      el('h3',{textContent:'What fires at each stage'}),hint('Everflow: off, main (the offer\'s conversion) or an event number. Extra links can use {transaction_id} {lead_id} {affid} {sub1} {phone} {stage}.'));
+    for(const [k,label] of STAGES){const p=s.postbacks[k];
+      card.append(field(label+' → Everflow',p,'everflow'),field(label+' → extra postback links, one per line',p,'urls',{list:true}))}
+    out.push(card)}
+  out.push(adder('Add site',c.sites,()=>({integration:Object.keys(c.integrations)[0],offerId:'',country:'IT',lang:'it',dialCode:'39',origins:['*'],
+    postbacks:Object.fromEntries(STAGES.map(([k])=>[k,{everflow:k==='confirmed'?'main':'off',urls:[]}]))})));
+  return out},
+ Integrations(){const c=D.config, out=[hint('Tokens are never typed here. Save them as secrets in Cloudflare.')];
+  for(const [id,i] of Object.entries(c.integrations)){
+    const card=el('div',{className:'card'},remove(c.integrations,id,'integration'),el('h2',{textContent:id}),field('API address for new leads',i,'url'));
+    if(i.type==='custom'){
+      card.append(field('Method',i,'method',{options:[['POST','POST'],['GET','GET']]}),field('POST body format',i,'format',{options:[['form','Form'],['json','JSON']]}),
+        field('Fields to send, one per line',i,'fields',{area:true}),hint('name=value. Values: {name} {phone} {ip} {offer_id} {country} {lang} {lead_id} {transaction_id} {affid} {sub1}. For a token: {secret:COMPANY_TOKEN}'),
+        field('The reply must contain this text to count as accepted',i,'successText'),field('Name of the order ID in the reply (JSON)',i,'idField'))}
+    else card.append(hint('Uses the WEBVORK_TOKEN secret.'));
+    card.append(el('h3',{textContent:'Postback links to give this company'}),hint(i.type==='webvork'?'Paste these into WebVork exactly as they are.':'Replace COMPANY_ORDER_ID with their order ID macro.'));
+    for(const [k,label] of STAGES)card.append(hint(label),el('code',{textContent:`${location.origin}/postback/${id}?key=${D.postbackKey||'SET_POSTBACK_KEY'}&status=${k}&guid=`+(i.type==='webvork'?'{lead_guid}&lead_id={utm_term}':'COMPANY_ORDER_ID')}));
+    out.push(card)}
+  out.push(adder('Add integration',c.integrations,()=>({type:'custom',url:'https://',method:'POST',format:'form',fields:'name={name}\nphone={phone}',successText:'',idField:'id'})));
+  return out},
+ Everflow(){const e=D.config.everflow;return[el('div',{className:'card'},el('h2',{textContent:'Everflow'}),field('Tracking domain',e,'domain'),field('Network ID (nid)',e,'nid'))]},
+ Leads(){const t=el('table',{},el('tr',{},...['Time','Site','Name / phone','State','Status','Detail',''].map(h=>el('th',{textContent:h}))));
+  for(const l of D.leads){const again=['rejected_by_api','check','retry'].includes(l.state)?el('button',{textContent:'Resend',async onclick(){this.disabled=true;await post('resend',{id:l.id});await load(true)}}):null;
+    t.append(el('tr',{},...[new Date(l.created).toLocaleString(),l.page,`${l.name} ${l.phone}`,l.state,l.status||'',l.detail||''].map(v=>el('td',{textContent:v})),el('td',{},again)))}
+  return[el('p',{},el('a',{href:'/admin/leads.csv',textContent:'Download all as CSV'})),hint('Latest 100. Resending a "check" lead can create a duplicate, so ask the company first.'),el('div',{className:'card wide'},t)]}
+};
+function draw(){$('nav').replaceChildren(...Object.keys(views).map(n=>el('button',{textContent:n,className:n===tab?'on':'',onclick(){tab=n;draw()}})));
+  $('#view').replaceChildren(...views[tab]());$('.bar').style.display=tab==='Leads'?'none':'flex'}
+const post=(path,body)=>fetch('/admin/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function load(leadsOnly){const d=await (await fetch('/admin/api/data')).json();if(leadsOnly)D.leads=d.leads;else D=d;draw()}
+$('#save').onclick=async()=>{$('#msg').textContent='Saving…';try{const r=await(await post('settings',D.config)).json();$('#msg').textContent=r.ok?'Saved':r.problems.join('. ');if(r.ok)dirty=false}catch{$('#msg').textContent='Could not save. Reload and try again.'}};
+onbeforeunload=e=>{if(dirty)e.preventDefault()};
+load();
+</script></body></html>

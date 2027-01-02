@@ -9,7 +9,7 @@ const fake = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c)
   r.end('success'); }); }).listen(8901);
 const cfg = fs.readFileSync('src/config.js', 'utf8');
 fs.writeFileSync('src/config.js', cfg);
-fs.writeFileSync('.dev.vars', 'WEBVORK_TOKEN=t\nWEBVORK_URL=http://127.0.0.1:8901/buyer\nEF_TRACKING_DOMAIN=http://127.0.0.1:8901\nEF_NID=7\nPOSTBACK_KEY=pk\nADMIN_KEY=ak\n');
+fs.writeFileSync('.dev.vars', 'WEBVORK_TOKEN=t\nWEBVORK_URL=http://127.0.0.1:8901/buyer\nEF_TRACKING_DOMAIN=http://127.0.0.1:8901\nEF_NID=7\nPOSTBACK_KEY=pk\nADMIN_KEY=ak\nOTHER_TOKEN=othertoken\n');
 const w = spawn('npx', ['wrangler', 'dev', '--port', '8902', '--test-scheduled', '--persist-to', '/tmp/lr-' + Date.now()], { stdio: 'ignore', detached: true });
 const base = 'http://127.0.0.1:8902', wait = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (c, n) => { console.log(c ? 'PASS' : 'FAIL', n); if (!c) fails++; };
@@ -32,6 +32,21 @@ try {
   buyerUp = true; await fetch(base + '/__scheduled'); await wait(2000);
   const csv = await fetch(base + '/admin/leads.csv', { headers: { Authorization: 'Basic ' + btoa('a:ak') } }).then(r => r.text());
   ok((csv.match(/"sent"/g) || []).length === 2, 'lead sent on retry after buyer outage');
+  const auth = { Authorization: 'Basic ' + btoa('a:ak') };
+  ok((await fetch(base + '/admin')).status === 401, 'panel needs the password');
+  const data = await fetch(base + '/admin/api/data', { headers: auth }).then(r => r.json());
+  const c = data.config;
+  c.integrations.other = { type: 'custom', url: 'http://127.0.0.1:8901/other', method: 'POST', format: 'json', fields: 'tel={phone}\nkey={secret:OTHER_TOKEN}\nbad={secret:ADMIN_KEY}', successText: 'success', idField: '' };
+  c.sites['second-site'] = { ...structuredClone(c.sites['cystinorm-it']), integration: 'other' };
+  c.sites['second-site'].postbacks.lead.urls = ['http://127.0.0.1:8901/ping?c={transaction_id}'];
+  const save = (body, origin) => fetch(base + '/admin/api/settings', { method: 'POST', headers: { ...auth, Origin: origin }, body: JSON.stringify(body) });
+  ok((await save(c, 'https://evil.example')).status === 403, 'other websites cannot change settings');
+  ok((await save({ ...c, integrations: { x: { type: 'custom', url: 'ftp://x' } } }, base)).status === 400, 'broken settings are refused');
+  ok((await save(c, base)).status === 200, 'settings save');
+  await post({ ...lead, page: 'second-site' }); await wait(2000);
+  const other = hits.find(h => h.url === '/other');
+  ok(other && JSON.parse(other.body).key === 'othertoken' && !other.body.includes('"ak"'), 'custom integration gets its fields, not the panel password');
+  ok(hits.some(h => h.url === '/ping?c=TID1'), 'extra postback fired');
 } finally {
   process.kill(-w.pid); fake.close(); fs.writeFileSync('src/config.js', cfg); fs.unlinkSync('.dev.vars');
 }
