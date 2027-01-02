@@ -6,7 +6,7 @@ One lead system for many landing pages: captures click IDs, stores the lead, for
 2. `npx wrangler d1 create lead-router` and paste the database ID into `wrangler.jsonc`
 3. In `wrangler.jsonc` fill `EF_NID` (your Everflow network ID)
 4. Check the site settings in the admin panel
-5. Add secrets with `npx wrangler secret put NAME`: `WEBVORK_TOKEN`, `POSTBACK_KEY` (any long random text), `ADMIN_KEY`, and `EF_VERIFICATION_TOKEN` if you use one
+5. Add secrets with `npx wrangler secret put NAME`: `WEBVORK_TOKEN`, `ADMIN_KEY`, and `EF_VERIFICATION_TOKEN` if you use one
 6. `npm run deploy`
 7. Put the router address in the landing site's `lead-config.js`
 

@@ -53,7 +53,7 @@ const views={
         field('The reply must contain this text to count as accepted',i,'successText'),field('Name of the order ID in the reply (JSON)',i,'idField'))}
     else card.append(hint('Uses the WEBVORK_TOKEN secret.'));
     card.append(el('h3',{textContent:'Postback links to give this company'}),hint(i.type==='webvork'?'Paste these into WebVork exactly as they are.':'Replace COMPANY_ORDER_ID with their order ID macro.'));
-    for(const [k,label] of STAGES)card.append(hint(label),el('code',{textContent:`${location.origin}/postback/${id}?key=${D.postbackKey||'SET_POSTBACK_KEY'}&status=${k}&guid=`+(i.type==='webvork'?'{lead_guid}&lead_id={utm_term}':'COMPANY_ORDER_ID')}));
+    for(const [k,label] of STAGES)card.append(hint(label),el('code',{textContent:`${location.origin}/postback/${id}?key=${D.postbackKey}&status=${k}&guid=`+(i.type==='webvork'?'{lead_guid}&lead_id={utm_term}':'COMPANY_ORDER_ID')}));
     out.push(card)}
   out.push(adder('Add integration',c.integrations,()=>({type:'custom',url:'https://',method:'POST',format:'form',fields:'name={name}\nphone={phone}',successText:'',idField:'id'})));
   return out},

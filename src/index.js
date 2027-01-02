@@ -118,13 +118,21 @@ async function postLead(req, env, ctx) {
   return json({ ok: true, id }, 200, cors);
 }
 
+// The router makes its own postback key, so nothing has to be set up in Cloudflare.
+async function ownKey(env) {
+  await env.DB.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('postback_key', ?)`).bind(crypto.randomUUID().replaceAll('-', '')).run();
+  return (await env.DB.prepare(`SELECT value FROM settings WHERE key='postback_key'`).first()).value;
+}
+
 async function postback(url, env, name) {
   const p = url.searchParams;
-  if (!env.POSTBACK_KEY || p.get('key') !== env.POSTBACK_KEY) return new Response('Forbidden', { status: 403 });
+  await init(env);
+  const key = p.get('key');
+  // A POSTBACK_KEY secret also works if you set one.
+  if (!key || (key !== env.POSTBACK_KEY && key !== await ownKey(env))) return new Response('Forbidden', { status: 403 });
   // We write these links ourselves, so the parameter names are ours. Only the values are the buyer's macros.
   const status = (p.get('status') || '').toLowerCase();
   if (!STAGES.includes(status)) return new Response('Unknown status', { status: 400 });
-  await init(env);
   const cfg = await settings.load(env);
   let lead = null;
   if (p.get('guid')) lead = await env.DB.prepare(`SELECT * FROM leads WHERE buyer_id=?`).bind(p.get('guid')).first();
@@ -153,7 +161,7 @@ async function admin(req, env, url) {
   if (url.pathname === '/admin') return new Response(panel, { headers: { ...safe, 'Content-Type': 'text/html; charset=utf-8' } });
   if (req.method === 'GET' && url.pathname === '/admin/api/data') {
     const { results } = await env.DB.prepare(`SELECT id, created, page, name, phone, transaction_id, state, status, buyer_id, detail FROM leads ORDER BY created DESC LIMIT 100`).all();
-    return json({ config: await settings.load(env), leads: results, postbackKey: env.POSTBACK_KEY || '' }, 200, safe);
+    return json({ config: await settings.load(env), leads: results, postbackKey: env.POSTBACK_KEY || await ownKey(env) }, 200, safe);
   }
   if (req.method !== 'POST') return new Response('Not found', { status: 404 });
   // The browser sends the password automatically, so refuse changes that come from another website.
