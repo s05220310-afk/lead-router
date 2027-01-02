@@ -6,6 +6,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "lead-router", "database_id": "4be88366-afa7-4756-9753-7341fbccb303" }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
+  // Keep variables added in the Cloudflare dashboard when a new version deploys
+  "keep_vars": true,
   "vars": {
     "EF_TRACKING_DOMAIN": "www.j7lrnxg2sum.com",
     "EF_NID": "4184"
